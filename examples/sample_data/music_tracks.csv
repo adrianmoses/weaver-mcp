@@ -1,0 +1,16 @@
+track_id,title,artist,isrc,duration_ms,source,year
+track_001,Shape of You,Ed Sheeran,GBAHS1700214,233713,spotify,2017
+track_002,Shape Of You,Ed Sheeran,GBAHS1700214,233500,apple_music,2017
+track_003,Shape of You,Ed Sheeran,,233713,youtube_music,2017
+track_004,Despacito,Luis Fonsi,USCJ41700266,228826,spotify,2017
+track_005,Despacito (Remix),Luis Fonsi,USCJ41700266,228826,apple_music,2017
+track_006,Despacito,Luis Fonzi,,228900,youtube_music,2017
+track_007,Blinding Lights,The Weeknd,USUG12000098,200040,spotify,2019
+track_008,Blinding Lights,The Weeknd,USUG12000098,200067,apple_music,2019
+track_009,,The Weeknd,USUG12000098,200040,tidal,2019
+track_010,Someone Like You,Adele,GBBKS1000183,285120,spotify,2011
+track_011,Someone Like You,Adele,,285120,apple_music,2011
+track_012,Someone Like U,Adele,GBBKS1000183,285000,youtube_music,2011
+track_013,Bohemian Rhapsody,Queen,GBUM71505573,354947,spotify,1975
+track_014,Bohemian Rhapsody,Queen,GBUM71505573,354800,apple_music,1975
+track_015,Bohemian Rhapsody,Queen,,355000,youtube_music,1975
