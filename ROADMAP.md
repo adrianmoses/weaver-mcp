@@ -1,170 +1,205 @@
 # Weaver MCP Roadmap
 
 ## Overview
-MCP server for Entity Resolution debugging, data quality analysis, and schema evolution support.
+
+Weaver is an MCP server for **Data Unification & Entity Resolution**. It provides a complete pipeline from raw data sources to unified golden records, with tools for profiling, blocking, matching, clustering, and analytics.
+
+## Architecture
+
+Weaver implements a 7-component architecture (see `architecture.md` for details):
+
+1. **Data Ingestion & Profiling** - Schema detection, normalization, quality scoring
+2. **Blocking & Candidate Generation** - Efficient pair generation without O(n²) comparisons
+3. **Matching & Scoring** - Pairwise comparison with explainability
+4. **Clustering & Resolution** - Graph-based entity clustering
+5. **Golden Record Construction** - Survivorship rules and provenance
+6. **Insights & Analytics** - LLM-powered analysis and reporting
+7. **Orchestration** - Claude orchestrates tools via MCP
 
 ## Development Phases
 
-### Phase 0: Foundation (Week 1-2) ✅
-**Goal:** Validate MCP setup and basic tooling works end-to-end
+### Phase 0: Foundation ✅
+**Status:** Complete
 
 - [x] Project scaffolding with uv
 - [x] Basic MCP server setup
-- [x] Implement `profile_data_source` as proof of concept
-  - DuckDB integration for CSV/Parquet
-  - Basic metrics: row count, null percentages, cardinality
-- [x] Test with Claude Desktop/Code
+- [x] `profile_data_source` - CSV/Parquet profiling with DuckDB
+- [x] Blocking key candidate suggestions
 - [x] Example data files for testing
 
-**Success criteria:** Can call `profile_data_source` from Claude and get meaningful output
+---
+
+### Phase 1: Enhanced Profiling & Multi-Source Support
+**Status:** Next up
+
+**Goal:** Support multiple data sources in a session with schema alignment.
+
+#### Tools
+| Tool | Description |
+|------|-------------|
+| `ingest_source` | Register a data source with alias and metadata |
+| `list_sources` | List all registered sources in the session |
+| `analyze_schema_alignment` | Compare schemas across sources, suggest mappings |
+| `profile_attribute_distribution` | Deep dive into column value distributions |
+
+#### Infrastructure
+- Add `src/weaver/state.py` for session state management
+- DuckDB in-memory tables for registered sources
+- Schema mapping utilities
+
+#### Dependencies
+```toml
+polars>=0.20.0  # Data transforms and normalization
+```
 
 ---
 
-### Phase 1: MVP - Core Debugging Tools (Week 3-5)
-**Goal:** Address the #1 pain point - understanding why entities don't match
+### Phase 2: Blocking & Candidate Generation
+**Goal:** Generate candidate pairs efficiently using multiple blocking strategies.
 
-#### Tier 1 Tools
+#### Tools
+| Tool | Description |
+|------|-------------|
+| `suggest_blocking_keys` | Enhanced with phonetic/n-gram/LSH strategies |
+| `generate_candidate_pairs` | Execute blocking, return pairs with stats |
+| `evaluate_blocking_coverage` | Estimate recall using gold standard sample |
 
-**1. `analyze_missing_edge`**
-- Why two entities that should match aren't connected
-- Trace blocking key generation
-- Compare attribute values between entities
-- Identify which matching rules failed and why
-- Output: Structured analysis with specific failure reasons
+#### Infrastructure
+- Add `src/weaver/blocking/` module
+- Phonetic encoding (Soundex, Metaphone)
+- N-gram tokenization utilities
 
-**2. `visualize_match_path`**
-- Graph representation of how entities connected
-- Show match scores and rules applied for each edge
-- Support depth limits (avoid overwhelming output)
-- Output: JSON with nodes/edges that agents can render
-
-**3. `profile_data_source` (enhance from Phase 0)**
-- Add attribute-level statistics
-- Identify potential blocking keys
-- Flag obvious data quality issues
-- Distribution analysis for key fields
-
-**Infrastructure:**
-- [ ] Postgres schema and connection management
-- [ ] DuckDB query patterns for analytical workloads
-- [ ] JSON output formatting utilities
-- [ ] Basic test coverage
-
-**Success criteria:** Can debug real ER scenarios - trace why matches fail, understand cluster formation
+#### Dependencies
+```toml
+phonetics>=1.0.5  # Soundex/Metaphone encoding
+```
 
 ---
 
-### Phase 2: Schema Evolution Support (Week 6-8)
-**Goal:** Help teams iterate on ontology design based on real data
+### Phase 3: Matching & Scoring Engine
+**Goal:** Compare candidate pairs with configurable matching rules.
 
-#### Tier 2 Tools
+#### Tools
+| Tool | Description |
+|------|-------------|
+| `configure_matching_rules` | Define weighted comparisons per field |
+| `score_candidate_pairs` | Batch scoring with threshold filtering |
+| `explain_match_score` | Detailed breakdown for a specific pair |
 
-**4. `suggest_schema_changes`**
-- Analyze data patterns in raw sources
-- Identify missing discriminative attributes
-- Suggest new blocking key candidates
-- Flag overly generic attributes
-- Output: Ranked suggestions with rationale
+#### Infrastructure
+- Add `src/weaver/matching/` module
+- String similarity functions (Jaro-Winkler, Levenshtein, cosine)
+- Numeric and date comparison utilities
+- Rule configuration storage
 
-**5. `find_blocking_gaps`**
-- Sample entity pairs that blocking strategies miss
-- Estimate coverage of current blocking approach
-- Suggest additional blocking strategies
-- Output: Gap analysis with example missed pairs
-
-**6. `compare_clusters`**
-- Before/after analysis when tuning matching rules
-- Show which entities moved between clusters
-- Highlight precision/recall impact
-- Output: Diff-style cluster comparison
-
-**Infrastructure:**
-- [ ] Schema analysis utilities
-- [ ] Sampling strategies for large datasets
-- [ ] Cluster comparison algorithms
-
-**Success criteria:** Teams can confidently evolve schemas and blocking strategies with data-driven insights
+#### Dependencies
+```toml
+rapidfuzz>=3.6.0  # Fast string similarity
+```
 
 ---
 
-### Phase 3: Predictive Quality & Validation (Week 9-11)
-**Goal:** Proactive schema checking and data quality prediction
+### Phase 4: Clustering & Entity Resolution
+**Goal:** Resolve scored pairs into unified entity clusters.
 
-#### Tier 3 Tools
+#### Tools
+| Tool | Description |
+|------|-------------|
+| `resolve_entities` | Graph clustering (connected components, Louvain) |
+| `inspect_cluster` | View all records and match edges in a cluster |
+| `split_cluster` | Human-in-the-loop: break apart a bad cluster |
+| `merge_clusters` | Human-in-the-loop: combine related clusters |
+| `visualize_match_graph` | Return nodes/edges as JSON for rendering |
 
-**7. `estimate_match_impact`**
-- Predict how adding a new data source affects precision/recall
-- Sample-based impact analysis
-- Identify potential duplicate introduction
-- Output: Impact forecast with confidence intervals
+#### Infrastructure
+- Add `src/weaver/graph/` module
+- Graph construction from scored pairs
+- Clustering algorithms
+- Graph traversal utilities
 
-**8. `validate_ontology`**
-- Check schema against ER best practices
-- Flag anti-patterns (too many nullables, no unique keys, etc.)
-- Suggest improvements for matching effectiveness
-- Output: Validation report with actionable fixes
-
-**9. `identify_quality_issues`**
-- Systematic data quality checks across sources
-- Find suspicious patterns (duplicate source records, impossible values)
-- Cross-source consistency checks
-- Output: Categorized quality issues with severity
-
-**Infrastructure:**
-- [ ] ML-based impact estimation (optional)
-- [ ] Schema validation rule engine
-- [ ] Quality check framework
-
-**Success criteria:** Catch data quality and schema problems before they impact production ER pipelines
+#### Dependencies
+```toml
+networkx>=3.2.0  # Graph algorithms
+```
 
 ---
 
-## Future Considerations (Beyond v1.0)
+### Phase 5: Golden Record Construction
+**Goal:** Build canonical records from resolved entity clusters.
 
-### Tool Composition
-- [ ] Support piping tool outputs (e.g., `identify_quality_issues` → `visualize_match_path`)
-- [ ] Batch operations for analyzing multiple entities/sources
+#### Tools
+| Tool | Description |
+|------|-------------|
+| `configure_survivorship_rules` | Define field-level merge strategies |
+| `build_golden_records` | Apply rules, output as Parquet |
+| `audit_golden_record` | Show provenance: which source contributed what |
 
-### Performance Optimization
-- [ ] Query optimization for 100M+ record datasets
-- [ ] Caching strategies for repeated analyses
-- [ ] Parallel processing for embarrassingly parallel operations
-
-### Advanced Features
-- [ ] Interactive debugging sessions (stateful analysis)
-- [ ] Integration with common ER frameworks (Dedupe, Splink)
-- [ ] Custom rule validation and testing
-- [ ] Performance profiling for ER pipelines
-
-### Distribution
-- [ ] PyPI publication
-- [ ] Documentation site
-- [ ] Tutorial notebooks
-- [ ] Video walkthroughs
+#### Infrastructure
+- Add `src/weaver/golden/` module
+- Survivorship rule engine (most recent, most complete, source priority)
+- Provenance tracking
+- Parquet output utilities
 
 ---
 
-## Design Principles
+### Phase 6: Insights & Analytics
+**Goal:** LLM-powered analysis and reporting over unified data.
 
-1. **Data over code** - Return structured JSON, let agents/tools render
-2. **Composable tools** - Each tool does one thing well
-3. **Developer-first** - Optimize for terminal/notebook workflows
-4. **Performance-aware** - Sample when possible, document tradeoffs
-5. **Generic backends** - Start with Postgres + CSV/Parquet, expand later
+#### Tools
+| Tool | Description |
+|------|-------------|
+| `summarize_unification` | Pipeline statistics (sources, records, entities, quality) |
+| `detect_anomalies` | Flag suspicious patterns in data or matches |
+| `query_unified_data` | Natural language to SQL via Claude |
+| `generate_report` | Structured data quality report |
+
+#### Infrastructure
+- Add `src/weaver/analytics/` module
+- Statistical aggregation utilities
+- Anomaly detection heuristics
+- Report templating
+
+#### Optional Dependencies
+```toml
+sentence-transformers>=2.3.0  # Semantic similarity (optional)
+datasketch>=1.6.0             # MinHash LSH (optional)
+```
 
 ---
 
-## Success Metrics
+## Tool Inventory Summary
 
-- **Phase 1:** Can debug missing matches in < 5 minutes
-- **Phase 2:** Schema iteration cycle reduced by 50%
-- **Phase 3:** Catch 80%+ of data quality issues before production
+| Phase | Component | Tools |
+|-------|-----------|-------|
+| 0 | Profiling | `profile_data_source` |
+| 1 | Ingestion | `ingest_source`, `list_sources`, `analyze_schema_alignment`, `profile_attribute_distribution` |
+| 2 | Blocking | `suggest_blocking_keys`, `generate_candidate_pairs`, `evaluate_blocking_coverage` |
+| 3 | Matching | `configure_matching_rules`, `score_candidate_pairs`, `explain_match_score` |
+| 4 | Resolution | `resolve_entities`, `inspect_cluster`, `split_cluster`, `merge_clusters`, `visualize_match_graph` |
+| 5 | Golden Records | `configure_survivorship_rules`, `build_golden_records`, `audit_golden_record` |
+| 6 | Analytics | `summarize_unification`, `detect_anomalies`, `query_unified_data`, `generate_report` |
+
+**Total:** 22 tools across 6 phases
 
 ---
 
-## Open Questions
+## Key Architectural Decisions
 
-- [ ] How to handle very large graphs (millions of edges)? Sampling strategy?
-- [ ] Should we support other graph backends (Neo4j, etc.) eventually?
-- [ ] Authentication/security model for multi-user environments?
-- [ ] Telemetry/usage analytics to guide future tool development?
+1. **MCP-native orchestration** - Claude orchestrates tools; no standalone agent initially
+2. **DuckDB for everything** - In-memory tables for session data, no Postgres required
+3. **Parquet outputs** - Persistent results (golden records, clusters) saved as files
+4. **Incremental dependencies** - Add libraries only when implementing each phase
+5. **Backward compatible** - Existing `profile_data_source` remains unchanged
+
+---
+
+## Success Criteria by Phase
+
+| Phase | Criteria |
+|-------|----------|
+| 1 | Can register multiple sources and see schema alignment suggestions |
+| 2 | Can generate candidate pairs with coverage estimates |
+| 3 | Can score pairs and explain individual match decisions |
+| 4 | Can resolve entities and visualize the match graph |
+| 5 | Can build golden records with full provenance |
+| 6 | Can generate summary reports and query unified data |
