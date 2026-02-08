@@ -6,6 +6,16 @@ from pathlib import Path
 
 import pytest
 
+from weaver.state import SessionState
+
+
+@pytest.fixture(autouse=False)
+def reset_session_state():
+    """Reset the SessionState singleton. Use in tests that need state isolation."""
+    SessionState.reset()
+    yield
+    SessionState.reset()
+
 
 @pytest.fixture
 def sample_csv_path() -> Path:
